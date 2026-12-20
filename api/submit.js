@@ -7,6 +7,20 @@ export default async function handler(req, res) {
     return res.status(405).json({ message: "Method not allowed" });
   }
 
+  const body = req.body || {};
+  const text = (value, max) =>
+    typeof value === "string" ? value.trim().slice(0, max) : "";
+
+  const name = text(body.name, 120);
+  const email = text(body.email, 200);
+  const phone = text(body.phone || body.contactNumber, 30);
+  const service = text(body.service, 120);
+  const message = text(body.message, 5000);
+
+  if (!name || !message || (!phone && !email)) {
+    return res.status(400).json({ message: "Name, message and a phone or email are required" });
+  }
+
   try {
     if (!client) {
       client = new MongoClient(process.env.MONGO_URI);
@@ -16,11 +30,11 @@ export default async function handler(req, res) {
     const db = client.db("taronDB");
     const collection = db.collection("enquiries");
 
-    const { name, email, message } = req.body;
-
     await collection.insertOne({
       name,
       email,
+      phone,
+      service,
       message,
       createdAt: new Date(),
     });
